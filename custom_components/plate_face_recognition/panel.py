@@ -9,6 +9,10 @@ from aiohttp import web
 
 from homeassistant.core import HomeAssistant
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.frontend import (
+    async_register_built_in_panel,
+    async_remove_panel,
+)
 
 from .const import DOMAIN, DEFAULT_FACES_DIR
 from .coordinator import RecognitionCoordinator
@@ -306,7 +310,8 @@ async def async_register_panel(hass: HomeAssistant) -> None:
 
     # Register frontend sidebar panel
     try:
-        hass.components.frontend.async_register_built_in_panel(
+        async_register_built_in_panel(
+            hass,
             component_name="custom",
             sidebar_title=PANEL_TITLE,
             sidebar_icon=PANEL_ICON,
@@ -327,6 +332,6 @@ async def async_register_panel(hass: HomeAssistant) -> None:
 async def async_unregister_panel(hass: HomeAssistant) -> None:
     """Unregister the sidebar panel."""
     try:
-        hass.components.frontend.async_remove_panel(PANEL_URL_PATH)
+        async_remove_panel(hass, PANEL_URL_PATH)
     except Exception as err:
         _LOGGER.warning("Could not unregister sidebar panel: %s", err)

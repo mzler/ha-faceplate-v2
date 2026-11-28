@@ -65,16 +65,15 @@ class PlateFaceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_MODE, default=DEFAULT_MODE): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            selector.SelectOptionDict(
-                                value=MODE_TRIGGER, label="Motion-Triggered Burst (Eufy / Battery)"
-                            ),
-                            selector.SelectOptionDict(
-                                value=MODE_INTERVAL, label="Periodic Interval (Wired / Continuous)"
-                            ),
-                        ]
+                            {"value": MODE_TRIGGER, "label": "Motion-Triggered Burst (Eufy / Battery)"},
+                            {"value": MODE_INTERVAL, "label": "Periodic Interval (Wired / Continuous)"},
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
-                vol.Optional(CONF_FACES_DIR, default=DEFAULT_FACES_DIR): str,
+                vol.Optional(CONF_FACES_DIR, default=DEFAULT_FACES_DIR): selector.TextSelector(
+                    selector.TextSelectorConfig()
+                ),
             }
         )
 
@@ -98,6 +97,7 @@ class PlateFaceOptionsFlowHandler(config_entries.OptionsFlow):
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Initialize options flow."""
+        super().__init__()
         self.config_entry = config_entry
 
     async def async_step_init(
@@ -164,7 +164,9 @@ class PlateFaceOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(
                     "plate_mappings_text",
                     default=mapping_text,
-                ): selector.TemplateSelector(),
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(multiline=True)
+                ),
             }
         )
 
