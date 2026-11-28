@@ -297,16 +297,22 @@ class PlatesApiView(HomeAssistantView):
 
 async def async_register_panel(hass: HomeAssistant) -> None:
     """Register the sidebar panel and API views."""
+    if hass.data.get(DOMAIN, {}).get("_panel_registered"):
+        return
+
     js_path = os.path.join(os.path.dirname(__file__), "frontend", "panel.js")
 
     # Register HTTP views
-    hass.http.register_view(PanelJsView(js_path))
-    hass.http.register_view(PersonsApiView(hass))
-    hass.http.register_view(PersonDeleteApiView(hass))
-    hass.http.register_view(PhotoServeApiView(hass))
-    hass.http.register_view(PhotoDeleteApiView(hass))
-    hass.http.register_view(UploadPhotoApiView(hass))
-    hass.http.register_view(PlatesApiView(hass))
+    try:
+        hass.http.register_view(PanelJsView(js_path))
+        hass.http.register_view(PersonsApiView(hass))
+        hass.http.register_view(PersonDeleteApiView(hass))
+        hass.http.register_view(PhotoServeApiView(hass))
+        hass.http.register_view(PhotoDeleteApiView(hass))
+        hass.http.register_view(UploadPhotoApiView(hass))
+        hass.http.register_view(PlatesApiView(hass))
+    except Exception as err:
+        _LOGGER.debug("HTTP views already registered or error: %s", err)
 
     # Register frontend sidebar panel
     try:
@@ -324,6 +330,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
             },
             require_admin=False,
         )
+        hass.data.setdefault(DOMAIN, {})["_panel_registered"] = True
         _LOGGER.info("Registered Plate & Face sidebar panel at /%s", PANEL_URL_PATH)
     except Exception as err:
         _LOGGER.warning("Could not register sidebar panel: %s", err)
@@ -333,5 +340,7 @@ async def async_unregister_panel(hass: HomeAssistant) -> None:
     """Unregister the sidebar panel."""
     try:
         async_remove_panel(hass, PANEL_URL_PATH)
+        if DOMAIN in hass.data and "_panel_registered" in hass.data[DOMAIN]:
+            del hass.data[DOMAIN]["_panel_registered"]
     except Exception as err:
         _LOGGER.warning("Could not unregister sidebar panel: %s", err)

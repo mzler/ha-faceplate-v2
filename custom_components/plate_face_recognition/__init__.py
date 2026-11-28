@@ -46,14 +46,15 @@ SERVICE_REGISTER_PLATE_SCHEMA = vol.Schema(
 )
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Set up global services for Plate & Face Recognition."""
-    hass.data.setdefault(DOMAIN, {})
+async def async_setup_services(hass: HomeAssistant) -> None:
+    """Set up services if not already registered."""
+    if hass.data.get(DOMAIN, {}).get("_services_registered"):
+        return
 
     async def handle_scan_camera(call: ServiceCall) -> None:
         """Trigger scan on a camera entity."""
         cam = call.data["camera_entity"]
-        for entry_id, data in hass.data[DOMAIN].items():
+        for entry_id, data in hass.data.get(DOMAIN, {}).items():
             if isinstance(data, dict) and "coordinator" in data:
                 coord: RecognitionCoordinator = data["coordinator"]
                 if coord.camera_entity == cam:
@@ -65,7 +66,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async def handle_reload_faces(call: ServiceCall) -> None:
         """Reload all face embeddings from disk."""
         _LOGGER.info("Reloading all face templates from disk...")
-        for entry_id, data in hass.data[DOMAIN].items():
+        for entry_id, data in hass.data.get(DOMAIN, {}).items():
             if isinstance(data, dict) and "orchestrator" in data:
                 orch: RecognitionOrchestrator = data["orchestrator"]
                 await orch.person_manager.async_load_faces(orch.face_engine)
@@ -74,7 +75,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         """Dynamically register a license plate for a person."""
         plate = call.data["plate"]
         person = call.data["person"]
-        for entry_id, data in hass.data[DOMAIN].items():
+        for entry_id, data in hass.data.get(DOMAIN, {}).items():
             if isinstance(data, dict) and "orchestrator" in data:
                 orch: RecognitionOrchestrator = data["orchestrator"]
                 orch.person_manager.register_plate(plate, person)
@@ -91,14 +92,23 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema=SERVICE_REGISTER_PLATE_SCHEMA,
     )
 
-    # Register frontend sidebar panel
-    await async_register_panel(hass)
+    hass.data.setdefault(DOMAIN, {})["_services_registered"] = True
 
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up from YAML configuration."""
+    hass.data.setdefault(DOMAIN, {})
+    await async_setup_services(hass)
+    await async_register_panel(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Plate & Face Recognition from a config entry."""
+    hass.data.setdefault(DOMAIN, {})
+    await async_setup_services(hass)
+    await async_register_panel(hass)
+
     data = {**entry.data, **entry.options}
     camera_entity = data[CONF_CAMERA_ENTITY]
     faces_dir = data.get(CONF_FACES_DIR, DEFAULT_FACES_DIR)
@@ -148,6 +158,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)
+
+    # If no more entries, unregister panel
+    remaining = [k for k in hass.data.get(DOMAIN, {}) if not k.startswith("_")]
+    if not remaining:
+        await async_unregister_panel(hass)
 
     return unload_ok
 
