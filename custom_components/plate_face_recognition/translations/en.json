@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Plate & Face Recognition Setup",
+        "description": "Configure camera and trigger source for real-time license plate and facial recognition.",
+        "data": {
+          "camera_entity": "Camera Entity",
+          "trigger_entity": "Motion / Trigger Entity (Optional)",
+          "mode": "Scan Mode",
+          "faces_dir": "Faces Directory (/config/...)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This camera entity is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Recognition Options",
+        "description": "Fine-tune detection sensitivity, burst capture, and license plate mappings.",
+        "data": {
+          "trigger_entity": "Motion / Trigger Sensor",
+          "face_confidence": "Face Match Confidence (0.3 - 0.95)",
+          "plate_confidence": "Plate Match Confidence (0.3 - 0.95)",
+          "burst_count": "Burst Frame Count (on Motion)",
+          "burst_interval": "Burst Interval (Seconds)",
+          "plate_mappings_text": "Plate to Person Mappings (One per line: PLATE: Person)"
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "plate_detected": "License plate detected on {entity_name}",
+      "face_detected": "Face detected on {entity_name}",
+      "person_detected": "Known person detected on {entity_name}"
+    }
+  }
+}

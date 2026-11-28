@@ -1,0 +1,34 @@
+scan_camera:
+  name: Scan Camera
+  description: Triggers an immediate face and license plate recognition scan on a camera entity.
+  fields:
+    camera_entity:
+      name: Camera Entity
+      description: The camera entity to scan (e.g. camera.eufy_driveway).
+      required: true
+      selector:
+        entity:
+          domain: camera
+
+reload_faces:
+  name: Reload Faces
+  description: Scans the faces folder and recalculates embeddings for newly added or changed face photos.
+
+register_plate:
+  name: Register License Plate
+  description: Dynamically assigns a license plate to a person.
+  fields:
+    plate:
+      name: License Plate
+      description: The license plate string (e.g. B-MW 1234).
+      required: true
+      example: "B-MW 1234"
+      selector:
+        text:
+    person:
+      name: Person
+      description: The name of the person (e.g. Max Mustermann).
+      required: true
+      example: "Max Mustermann"
+      selector:
+        text:

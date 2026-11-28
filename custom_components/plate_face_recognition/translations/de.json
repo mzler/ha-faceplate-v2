@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kennzeichen- & Gesichtserkennung",
+        "description": "Wähle deine Kamera und den optionalen Bewegungssensor aus, um Kennzeichen und Gesichter in Echtzeit zu erkennen.",
+        "data": {
+          "camera_entity": "Kamera-Entität",
+          "trigger_entity": "Bewegungssensor / Auslöser (Optional)",
+          "mode": "Überwachungsmodus",
+          "faces_dir": "Gesichter-Ordner (/config/...)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Diese Kamera ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Erkennungs-Einstellungen",
+        "description": "Konfiguriere Schwellenwerte, Burst-Frames bei Bewegung und Kennzeichen-Zuordnungen.",
+        "data": {
+          "trigger_entity": "Bewegungssensor / Auslöser",
+          "face_confidence": "Gesichts-Übereinstimmung (0.3 - 0.95)",
+          "plate_confidence": "Kennzeichen-Zuverlässigkeit (0.3 - 0.95)",
+          "burst_count": "Anzahl Burst-Frames bei Bewegung",
+          "burst_interval": "Abstand zwischen Burst-Frames (Sekunden)",
+          "plate_mappings_text": "Kennzeichen-Zuordnung (Pro Zeile: KENNZEICHEN: Name)"
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "plate_detected": "Kennzeichen erkannt an {entity_name}",
+      "face_detected": "Gesicht erkannt an {entity_name}",
+      "person_detected": "Bekannte Person erkannt an {entity_name}"
+    }
+  }
+}

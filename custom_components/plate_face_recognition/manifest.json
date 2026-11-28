@@ -1,0 +1,16 @@
+{
+  "domain": "plate_face_recognition",
+  "name": "Plate & Face Recognition",
+  "codeowners": ["@mzler"],
+  "config_flow": true,
+  "documentation": "https://github.com/mzler/ha-faceplate-v2",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/mzler/ha-faceplate-v2/issues",
+  "requirements": [
+    "numpy",
+    "pillow",
+    "onnxruntime>=1.15.0"
+  ],
+  "version": "1.0.0"
+}
