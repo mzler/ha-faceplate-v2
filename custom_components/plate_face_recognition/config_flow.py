@@ -95,17 +95,30 @@ class PlateFaceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class PlateFaceOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
+    def __init__(self, config_entry: Optional[config_entries.ConfigEntry] = None) -> None:
         """Initialize options flow."""
         super().__init__()
-        self.config_entry = config_entry
+        if config_entry is not None:
+            self._entry_fallback = config_entry
+        else:
+            self._entry_fallback = None
+
+    @property
+    def _entry(self) -> config_entries.ConfigEntry:
+        """Get config entry safely across HA versions."""
+        try:
+            if hasattr(self, "config_entry") and self.config_entry is not None:
+                return self.config_entry
+        except Exception:
+            pass
+        return self._entry_fallback
 
     async def async_step_init(
         self, user_input: Optional[Dict[str, Any]] = None
     ) -> config_entries.FlowResult:
         """Manage options."""
+        entry = self._entry
         if user_input is not None:
-            # Parse raw text plate mappings (Line format: "PLATE: Person")
             raw_plates = user_input.get("plate_mappings_text", "")
             mapping = {}
             for line in raw_plates.splitlines():
@@ -117,57 +130,54 @@ class PlateFaceOptionsFlowHandler(config_entries.OptionsFlow):
             user_input[CONF_PLATE_MAPPINGS] = mapping
             return self.async_create_entry(title="", data=user_input)
 
-        current = {**self.config_entry.data, **self.config_entry.options}
+        current = {}
+        if entry:
+            current = {**entry.data, **entry.options}
+
         existing_mapping = current.get(CONF_PLATE_MAPPINGS, {})
         mapping_text = "\n".join(f"{p}: {name}" for p, name in existing_mapping.items())
 
+        suggested = {
+            CONF_TRIGGER_ENTITY: current.get(CONF_TRIGGER_ENTITY),
+            CONF_FACE_CONFIDENCE: current.get(CONF_FACE_CONFIDENCE, DEFAULT_FACE_CONFIDENCE),
+            CONF_PLATE_CONFIDENCE: current.get(CONF_PLATE_CONFIDENCE, DEFAULT_PLATE_CONFIDENCE),
+            CONF_BURST_COUNT: current.get(CONF_BURST_COUNT, DEFAULT_BURST_COUNT),
+            CONF_BURST_INTERVAL: current.get(CONF_BURST_INTERVAL, DEFAULT_BURST_INTERVAL),
+            "plate_mappings_text": mapping_text,
+        }
+
         options_schema = vol.Schema(
             {
-                vol.Optional(
-                    CONF_TRIGGER_ENTITY,
-                    description={"suggested_value": current.get(CONF_TRIGGER_ENTITY)},
-                ): selector.EntitySelector(
+                vol.Optional(CONF_TRIGGER_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain=["binary_sensor", "input_boolean"])
                 ),
-                vol.Optional(
-                    CONF_FACE_CONFIDENCE,
-                    default=current.get(CONF_FACE_CONFIDENCE, DEFAULT_FACE_CONFIDENCE),
-                ): selector.NumberSelector(
+                vol.Optional(CONF_FACE_CONFIDENCE, default=DEFAULT_FACE_CONFIDENCE): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0.3, max=0.95, step=0.05, mode=selector.NumberSelectorMode.SLIDER
                     )
                 ),
-                vol.Optional(
-                    CONF_PLATE_CONFIDENCE,
-                    default=current.get(CONF_PLATE_CONFIDENCE, DEFAULT_PLATE_CONFIDENCE),
-                ): selector.NumberSelector(
+                vol.Optional(CONF_PLATE_CONFIDENCE, default=DEFAULT_PLATE_CONFIDENCE): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0.3, max=0.95, step=0.05, mode=selector.NumberSelectorMode.SLIDER
                     )
                 ),
-                vol.Optional(
-                    CONF_BURST_COUNT,
-                    default=current.get(CONF_BURST_COUNT, DEFAULT_BURST_COUNT),
-                ): selector.NumberSelector(
+                vol.Optional(CONF_BURST_COUNT, default=DEFAULT_BURST_COUNT): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=1, max=10, step=1, mode=selector.NumberSelectorMode.BOX
                     )
                 ),
-                vol.Optional(
-                    CONF_BURST_INTERVAL,
-                    default=current.get(CONF_BURST_INTERVAL, DEFAULT_BURST_INTERVAL),
-                ): selector.NumberSelector(
+                vol.Optional(CONF_BURST_INTERVAL, default=DEFAULT_BURST_INTERVAL): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0.1, max=2.0, step=0.1, mode=selector.NumberSelectorMode.SLIDER
                     )
                 ),
-                vol.Optional(
-                    "plate_mappings_text",
-                    default=mapping_text,
-                ): selector.TextSelector(
+                vol.Optional("plate_mappings_text"): selector.TextSelector(
                     selector.TextSelectorConfig(multiline=True)
                 ),
             }
         )
 
-        return self.async_show_form(step_id="init", data_schema=options_schema)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(options_schema, suggested),
+        )
